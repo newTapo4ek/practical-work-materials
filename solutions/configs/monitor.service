@@ -1,0 +1,12 @@
+[Unit]
+Description=Continuous disk usage monitor
+[Service]
+Type=simple
+User=monitor
+Group=monitor
+WorkingDirectory=/opt/monitor
+ExecStart=/opt/monitor/bin/monitor_loop.sh
+Restart=on-failure
+RestartSec=10s
+[Install]
+WantedBy=multi-user.target
