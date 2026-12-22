@@ -1,0 +1,61 @@
+name: Inspect practicalwork archive
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/inspect-practicalwork.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Extract archive and text
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
+          python - <<'PY'
+          import zipfile, pathlib, subprocess, xml.etree.ElementTree as ET, re
+          src=pathlib.Path("practicalwork.zip")
+          out=pathlib.Path("/tmp/pw")
+          out.mkdir()
+          with zipfile.ZipFile(src) as z:
+              z.extractall(out)
+              names=z.namelist()
+          dest=pathlib.Path("practicalwork-inspection")
+          dest.mkdir(exist_ok=True)
+          (dest/"00-archive-list.txt").write_text("\n".join(names),encoding="utf-8")
+          for p in out.rglob("*"):
+              if not p.is_file(): continue
+              rel=p.relative_to(out)
+              target=dest/(str(rel).replace("/","__")+".txt")
+              text=""
+              if p.suffix.lower()==".pdf":
+                  r=subprocess.run(["pdftotext","-layout",str(p),"-"],capture_output=True,text=True)
+                  text=r.stdout
+              elif p.suffix.lower()==".docx":
+                  try:
+                      with zipfile.ZipFile(p) as d:
+                          root=ET.fromstring(d.read("word/document.xml"))
+                      ns={"w":"http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+                      text="\n".join("".join(t.text or "" for t in para.findall(".//w:t",ns)) for para in root.findall(".//w:p",ns))
+                  except Exception as e: text="DOCX parse error: "+str(e)
+              elif p.suffix.lower() in (".txt",".md",".rtf"):
+                  text=p.read_text(errors="replace")
+              else:
+                  continue
+              target.write_text(text,encoding="utf-8")
+          PY
+      - name: Publish extracted text on inspection branch
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git switch -c automation/inspect-practicalwork
+          git add practicalwork-inspection
+          git commit -m "Extract practicalwork archive contents for review"
+          git push origin automation/inspect-practicalwork
