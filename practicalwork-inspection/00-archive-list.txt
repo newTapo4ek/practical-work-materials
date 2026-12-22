@@ -1,0 +1,6 @@
+assets/
+assets/report-template.docx
+references/
+references/report.md
+references/windows-screenshots.md
+SKILL.md
