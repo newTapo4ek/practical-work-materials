@@ -1,0 +1,57 @@
+name: Extract practical-work PDFs
+on:
+  push:
+    branches:
+      - ai-work/extract-practice-materials
+    paths:
+      - .github/workflows/extract-pdfs.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PDF and OCR tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils tesseract-ocr tesseract-ocr-rus tesseract-ocr-eng
+      - name: Extract repository PDFs and nested ZIP PDFs
+        run: |
+          set -euo pipefail
+          mkdir -p extracted input
+          find . -type f -iname '*.pdf' -not -path './.git/*' -exec cp --parents '{}' input/ \;
+          find . -type f -iname '*.zip' -not -path './.git/*' -print0 | while IFS= read -r -d '' z; do
+            d="input/archives/$(basename "$z" .zip)"
+            mkdir -p "$d"
+            unzip -oq "$z" -d "$d" || true
+          done
+          find input -type f -iname '*.pdf' -print0 | while IFS= read -r -d '' f; do
+            rel="${f#input/}"
+            out="extracted/${rel%.pdf}.txt"
+            mkdir -p "$(dirname "$out")"
+            pdftotext -layout "$f" "$out" || true
+            chars=$(wc -m < "$out" 2>/dev/null || echo 0)
+            if [ "$chars" -lt 100 ]; then
+              tmp=$(mktemp -d)
+              pdftoppm -r 220 -png "$f" "$tmp/page" >/dev/null 2>&1
+              : > "$out"
+              for p in "$tmp"/page-*.png; do
+                [ -f "$p" ] || continue
+                echo "===== $(basename "$p") =====" >> "$out"
+                tesseract "$p" stdout -l rus+eng 2>/dev/null >> "$out" || true
+                echo >> "$out"
+              done
+              rm -rf "$tmp"
+            fi
+            echo "Extracted: $rel ($(wc -m < "$out") chars)"
+          done
+          find extracted -type f -name '*.txt' -print
+      - name: Upload extracted text
+        uses: actions/upload-artifact@v4
+        with:
+          name: practical-work-extracted-text
+          path: extracted/
+          if-no-files-found: error
+          retention-days: 7
