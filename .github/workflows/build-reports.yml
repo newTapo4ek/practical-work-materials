@@ -1,0 +1,35 @@
+name: Build practical work reports
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "reports-src/**"
+      - ".github/workflows/build-reports.yml"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install document tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pandoc libreoffice unzip
+      - name: Prepare reference template
+        run: |
+          mkdir -p /tmp/pw-template
+          unzip -o practicalwork.zip -d /tmp/pw-template
+          find /tmp/pw-template -type f -maxdepth 4
+      - name: Convert every report
+        run: |
+          mkdir -p reports-out
+          for f in reports-src/*.md; do
+            [ -f "$f" ] || continue
+            name="$(basename "$f" .md)"
+            pandoc "$f" -o "reports-out/$name.docx" --reference-doc="$(find /tmp/pw-template -name 'report-template.docx' -print -quit)"
+            libreoffice --headless --convert-to pdf --outdir reports-out "reports-out/$name.docx"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: practical-work-reports
+          path: reports-out/*
+          if-no-files-found: error
