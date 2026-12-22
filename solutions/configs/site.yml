@@ -1,0 +1,32 @@
+---
+- name: Deploy chrony NTP service to friends
+  hosts: friends
+  become: true
+  vars:
+    timezone_name: Europe/Moscow
+  tasks:
+    - name: Install chrony
+      ansible.builtin.package:
+        name: chrony
+        state: present
+    - name: Deploy chrony configuration
+      ansible.builtin.copy:
+        src: chrony.conf
+        dest: /etc/chrony.conf
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Restart chrony
+    - name: Set timezone
+      community.general.timezone:
+        name: "{{ timezone_name }}"
+    - name: Enable and start chrony
+      ansible.builtin.service:
+        name: chronyd
+        state: started
+        enabled: true
+  handlers:
+    - name: Restart chrony
+      ansible.builtin.service:
+        name: chronyd
+        state: restarted

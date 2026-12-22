@@ -1,0 +1,7 @@
+[Unit]
+Description=One-shot root filesystem usage check
+[Service]
+Type=oneshot
+User=monitor
+Group=monitor
+ExecStart=/opt/monitor/bin/check_disk.sh

@@ -1,0 +1,15 @@
+$TTL 86400
+@ IN SOA ns1.SURNAME.com. hostmaster.SURNAME.com. (2026122201 3600 900 604800 86400)
+  IN NS ns1.SURNAME.com.
+  IN NS ns2.SURNAME.com.
+@ IN A VM_IPV4
+ns1 IN A VM_IPV4
+ns2 IN A VM_IPV4
+www IN A VM_IPV4
+mail IN A VM_IPV4
+mail2 IN A VM_IPV4
+sip IN A VM_IPV4
+@ IN MX 10 mail.SURNAME.com.
+@ IN MX 20 mail2.SURNAME.com.
+ftp IN CNAME www.SURNAME.com.
+web IN CNAME www.SURNAME.com.
