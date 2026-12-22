@@ -1,0 +1,3 @@
+[friends]
+# Заменить на согласованный IP напарника
+CLIENT_IP ansible_user=root
