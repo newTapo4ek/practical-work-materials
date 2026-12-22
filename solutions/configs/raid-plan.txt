@@ -1,0 +1,12 @@
+# НЕ выполнять до подтверждения, что это семь пустых учебных дисков.
+# Примерные устройства /dev/sdb.. /dev/sdh; обязательно сверить lsblk!
+mdadm --create /dev/md1 --level=1 --raid-devices=2 /dev/sdb /dev/sdc
+mdadm --create /dev/md0 --level=0 --raid-devices=2 /dev/sdd /dev/sde
+mdadm --create /dev/md5 --level=5 --raid-devices=3 /dev/sdf /dev/sdg /dev/sdh
+cat /proc/mdstat
+mkfs.ext4 /dev/md0
+mkfs.ext4 /dev/md1
+mkfs.ext4 /dev/md5
+mkdir -p /mnt/raid/{md0,md1,md5}
+blkid /dev/md0 /dev/md1 /dev/md5
+# Внести UUID в /etc/fstab; проверить mount -a до перезагрузки.
