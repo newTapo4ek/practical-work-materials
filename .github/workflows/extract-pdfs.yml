@@ -1,0 +1,38 @@
+name: Extract practical-work PDFs
+on:
+  push:
+    branches:
+      - automation/extract-pdf-text
+    paths:
+      - .github/workflows/extract-pdfs.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout materials
+        uses: actions/checkout@v4
+      - name: Install PDF text extractor
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
+      - name: Extract all PDF documents
+        run: |
+          mkdir -p extracted
+          while IFS= read -r -d '' file; do
+            name="$(basename "${file%.pdf}").txt"
+            pdftotext -layout "$file" "extracted/$name"
+            echo "Extracted: $file"
+          done < <(find . -type f -iname '*.pdf' -not -path './.git/*' -print0)
+          echo "Files extracted:"
+          find extracted -maxdepth 1 -type f -printf '%f %s bytes\\n' | sort
+      - name: Upload extracted text
+        uses: actions/upload-artifact@v4
+        with:
+          name: practical-work-text
+          path: extracted/
+          if-no-files-found: error
+          retention-days: 7
